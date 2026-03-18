@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>⚾ 棒球成長紀錄</title>
+    <style>
+        /* =========================================
+           全域重置與基本設定
+        ========================================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC',
+                         'Microsoft JhengHei', '微軟正黑體', sans-serif;
+            background: #FFF8E7;
+            min-height: 100vh;
+            color: #333;
+            overscroll-behavior: none;
+        }
+
+        /* =========================================
+           頂部標題列
+        ========================================= */
+        .header {
+            background: linear-gradient(135deg, #4FC3F7 0%, #0288D1 100%);
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-title {
+            color: white;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .header-title .accent { color: #FFE082; }
+
+        .header-stats {
+            color: rgba(255,255,255,0.92);
+            font-size: 12px;
+            text-align: right;
+            line-height: 1.5;
+        }
+
+        /* =========================================
+           分頁導覽列
+        ========================================= */
+        .tabs {
+            background: white;
+            display: flex;
+            border-bottom: 2px solid #E3F2FD;
+            position: sticky;
+            top: 56px;
+            z-index: 99;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 13px 6px;
+            border: none;
+            background: none;
+            font-size: 13px;
+            color: #999;
+            cursor: pointer;
+            white-space: nowrap;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+            font-family: inherit;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            color: #0288D1;
+            border-bottom-color: #0288D1;
+            font-weight: 700;
+        }
+
+        /* =========================================
+           主內容區
+        ========================================= */
+        .content {
+            padding: 14px 14px 40px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* =========================================
+           卡片
+        ========================================= */
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0277BD;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* =========================================
+           表單元素
+        ========================================= */
+        .form-group { margin-bottom: 12px; }
+
+        .form-label {
+            font-size: 12px;
+            color: #777;
+            margin-bottom: 6px;
+            display: block;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 2px solid #E8E8E8;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            background: #FAFAFA;
+            font-family: inherit;
+            color: #333;
+        }
+
+        .form-input:focus {
+            border-color: #29B6F6;
+            background: white;
+        }
+
+        textarea.form-input {
+            resize: none;
+            min-height: 80px;
+            line-height: 1.5;
+        }
+
+        /* =========================================
+           打擊結果按鈕群組
+        ========================================= */
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        @media (min-width: 460px) {
+            .result-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        .result-btn {
+            padding: 13px 4px;
+            border: 2.5px solid #E0E0E0;
+            border-radius: 12px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.12s, box-shadow 0.12s;
+            font-weight: 600;
+            font-family: inherit;
+            line-height: 1.3;
+        }
+
+        .result-btn:active { transform: scale(0.93); }
+
+        /* 各結果配色 */
+        .rb-1b  { background:#E8F5E9; color:#2E7D32; border-color:#A5D6A7; }
+        .rb-2b  { background:#E3F2FD; color:#1565C0; border-color:#90CAF9; }
+        .rb-3b  { background:#EDE7F6; color:#4527A0; border-color:#CE93D8; }
+        .rb-hr  { background:#FFF3E0; color:#E65100; border-color:#FFCC80; }
+        .rb-bb  { background:#E0F7FA; color:#006064; border-color:#80DEEA; }
+        .rb-hbp { background:#E8EAF6; color:#283593; border-color:#9FA8DA; }
+        .rb-k   { background:#FFEBEE; color:#B71C1C; border-color:#EF9A9A; }
+        .rb-go  { background:#F3E5F5; color:#6A1B9A; border-color:#CE93D8; }
+        .rb-fo  { background:#FBE9E7; color:#BF360C; border-color:#FFAB91; }
+        .rb-e   { background:#FFFDE7; color:#F57F17; border-color:#FFF176; }
+        .rb-ot  { background:#F5F5F5; color:#616161; border-color:#BDBDBD; }
+
+        /* =========================================
+           即時統計列
+        ========================================= */
+        .stats-bar {
+            display: flex;
+            gap: 10px;
+            background: linear-gradient(135deg, #E3F2FD, #EFF6FF);
+            border-radius: 14px;
+            padding: 12px 10px;
+            margin-bottom: 14px;
+        }
+
+        .stat-item { flex: 1; text-align: center; }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 900;
+            color: #0288D1;
+            display: block;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #7BAFD4;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* =========================================
+           打席列表
+        ========================================= */
+        .ab-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-bottom: 12px;
+        }
+
+        .ab-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #F8FAFF;
+            border-radius: 10px;
+            border-left: 4px solid #29B6F6;
+        }
+
+        .ab-num {
+            font-size: 13px;
+            color: #999;
+            font-weight: 600;
+        }
+
+        .ab-result-tag {
+            font-size: 13px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: white;
+        }
+
+        .ab-delete {
+            background: none;
+            border: none;
+            color: #EF5350;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 6px;
+            transition: background 0.15s;
+        }
+
+        .ab-delete:active { background: #FFEBEE; }
+
+        /* =========================================
+           新增打席輸入區
+        ========================================= */
+        .ab-input-area {
+            background: #F0F9FF;
+            border: 2px dashed #81D4FA;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .ab-input-title {
+            font-size: 13px;
+            color: #0288D1;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        /* =========================================
+           守備位置按鈕
+        ========================================= */
+        .position-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .pos-btn {
+            padding: 11px 4px;
+            border: 2px solid #E0E0E0;
+            border-radius: 10px;
+            background: white;
+            font-size: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s;
+            font-weight: 600;
+            font-family: inherit;
+            color: #555;
+        }
+
+        .pos-btn.selected {
+            background: #0288D1;
+            color: white;
+            border-color: #0288D1;
+            box-shadow: 0 3px 8px rgba(2,136,209,0.35);
+        }
+
+        /* =========================================
+           計數器元件
+        ========================================= */
+        .counter-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .counter-wrap { text-align: center; }
+
+        .counter-lbl {
+            font-size: 12px;
+            color: #777;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .counter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .counter-btn {
+            width: 38px;
+            height: 38px;
+            border: 2px solid #0288D1;
+            border-radius: 50%;
+            background: white;
+            color: #0288D1;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 800;
+            transition: all 0.12s;
+            line-height: 1;
+        }
+
+        .counter-btn:active { background: #0288D1; color: white; }
+
+        .counter-val {
+            font-size: 26px;
+            font-weight: 900;
+            color: #333;
+            min-width: 36px;
+            text-align: center;
+        }
+
+        /* =========================================
+           星星評分
+        ========================================= */
+        .star-rating {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 4px 0;
+        }
+
+        .star {
+            font-size: 40px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            filter: grayscale(1) opacity(0.35);
+            user-select: none;
+        }
+
+        .star.active { filter: none; }
+        .star:active { transform: scale(1.25); }
+
+        /* =========================================
+           主要按鈕
+        ========================================= */
+        .btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.12s, box-shadow 0.12s;
+            font-family: inherit;
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4FC3F7, #0288D1);
+            color: white;
+            box-shadow: 0 4px 14px rgba(2,136,209,0.35);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #81C784, #2E7D32);
+            color: white;
+            box-shadow: 0 4px 14px rgba(46,125,50,0.35);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #EF9A9A, #C62828);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 8px 14px;
+            font-size: 13px;
+            width: auto;
+            border-radius: 10px;
+        }
+
+        /* =========================================
+           比賽列表項目
+        ========================================= */
+        .game-item {
+            background: white;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+            cursor: pointer;
+            transition: transform 0.12s;
+            border-left: 5px solid #29B6F6;
+        }
+
+        .game-item:active { transform: scale(0.98); }
+
+        .game-date {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .game-opponent {
+            font-size: 17px;
+            font-weight: 800;
+            color: #222;
+            margin-bottom: 8px;
+        }
+
+        .game-chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .chip-blue   { background: #E3F2FD; color: #1565C0; }
+        .chip-green  { background: #E8F5E9; color: #2E7D32; }
+        .chip-orange { background: #FFF3E0; color: #E65100; }
+        .chip-gray   { background: #F5F5F5; color: #616161; }
+        .chip-star   { background: #FFFDE7; color: #827717; }
+
+        /* =========================================
+           整季統計卡
+        ========================================= */
+        .overall-card {
+            background: linear-gradient(135deg, #4FC3F7 0%, #0277BD 100%);
+            border-radius: 20px;
+            padding: 22px 18px;
+            color: white;
+            text-align: center;
+            margin-bottom: 14px;
+            box-shadow: 0 6px 20px rgba(2,119,189,0.4);
+        }
+
+        .overall-avg {
+            font-size: 56px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            line-height: 1;
+            margin: 8px 0 4px;
+        }
+
+        .overall-sub {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+
+        .overall-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .overall-box {
+            background: rgba(255,255,255,0.2);
+            border-radius: 12px;
+            padding: 12px 6px;
+        }
+
+        .overall-val {
+            font-size: 26px;
+            font-weight: 900;
+        }
+
+        .overall-lbl {
+            font-size: 11px;
+            opacity: 0.85;
+            margin-top: 3px;
+        }
+
+        /* =========================================
+           分隔線與區塊標題
+        ========================================= */
+        .divider {
+            height: 1px;
+            background: #F0F0F0;
+            margin: 14px 0;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #AAA;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 10px;
+        }
+
+        /* =========================================
+           空狀態
+        ========================================= */
+        .empty {
+            text-align: center;
+            padding: 50px 20px;
+            color: #CCC;
+        }
+
+        .empty-icon { font-size: 64px; margin-bottom: 14px; }
+        .empty-text { font-size: 15px; line-height: 1.6; }
+
+        /* =========================================
+           詳情頁面
+        ========================================= */
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .back-btn {
+            background: white;
+            border: 2px solid #E0E0E0;
+            border-radius: 10px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+            color: #0288D1;
+            flex-shrink: 0;
+            transition: background 0.15s;
+        }
+
+        .back-btn:active { background: #E3F2FD; }
+
+        /* =========================================
+           趨勢圖
+        ========================================= */
+        .trend-bar-wrap {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            height: 110px;
+            padding-top: 10px;
+        }
+
+        .trend-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .trend-bar {
+            width: 100%;
+            min-width: 28px;
+            background: linear-gradient(180deg, #4FC3F7, #0288D1);
+            border-radius: 6px 6px 0 0;
+            min-height: 4px;
+            transition: height 0.4s;
+        }
+
+        .trend-avg { font-size: 11px; color: #0288D1; font-weight: 800; }
+        .trend-opp { font-size: 10px; color: #AAA; }
+
+        /* =========================================
+           Toast 通知
+        ========================================= */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: rgba(30,30,30,0.92);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 28px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 9999;
+            opacity: 0;
+            transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* =========================================
+           工具
+        ========================================= */
+        .hidden { display: none !important; }
+
+        .row2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .expand-tip {
+            background: #E8F5E9;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 32px;
+        }
+
+        .expand-tip-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #2E7D32;
+            margin-bottom: 8px;
+        }
+
+        .expand-tip-body {
+            font-size: 13px;
+            color: #388E3C;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===================== 頂部標題列 ===================== -->
+<div class="header">
+    <div class="header-title">⚾ <span class="accent">棒球</span>成長紀錄</div>
+    <div class="header-stats" id="headerStats">讀取中…</div>
+</div>
+
+<!-- ===================== 分頁列 ===================== -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('record')">📝 記錄比賽</button>
+    <button class="tab-btn" onclick="showTab('list')">📋 比賽列表</button>
+    <button class="tab-btn" onclick="showTab('stats')">📊 整季統計</button>
+</div>
+
+<!-- ===================== TAB：記錄比賽 ===================== -->
+<div id="tab-record" class="content">
+
+    <!-- 基本資料卡 -->
+    <div class="card">
+        <div class="card-title">📅 比賽基本資料</div>
+
+        <div class="form-group">
+            <label class="form-label">比賽日期 *</label>
+            <input type="date" id="gameDate" class="form-input">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">對手名稱 *</label>
+            <input type="text" id="opponent" class="form-input" placeholder="例：北市小熊隊">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">比賽名稱（可選）</label>
+            <input type="text" id="gameName" class="form-input" placeholder="例：市長盃聯賽">
+        </div>
+    </div>
+
+    <!-- 打擊紀錄卡 -->
+    <div class="card">
+        <div class="card-title">🏏 打擊紀錄</div>
+
+        <!-- 即時統計 -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-value" id="liveAB">0</span>
+                <div class="stat-label">打數 AB</div>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="liveH">0</span>
+                <div class="stat-label">安打 H</div>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="liveAVG">.000</span>
+                <div class="stat-label">打擊率 AVG</div>
+            </div>
+        </div>
+
+        <!-- 已記錄打席清單 -->
+        <div id="abList" class="ab-list"></div>
+
+        <!-- 快選打席結果 -->
+        <div class="ab-input-area">
+            <div class="ab-input-title">⚡ 點選本打席結果</div>
+            <div class="result-grid">
+                <button class="result-btn rb-1b"  onclick="addAB('安打',   '1B',  '#43A047')">🟢<br>安打</button>
+                <button class="result-btn rb-2b"  onclick="addAB('二壘安打','2B', '#1E88E5')">🔵<br>二壘安</button>
+                <button class="result-btn rb-3b"  onclick="addAB('三壘安打','3B', '#7B1FA2')">🟣<br>三壘安</button>
+                <button class="result-btn rb-hr"  onclick="addAB('全壘打',  'HR', '#EF6C00')">🏆<br>全壘打</button>
+                <button class="result-btn rb-bb"  onclick="addAB('保送',    'BB', '#00838F')">🎯<br>保送</button>
+                <button class="result-btn rb-hbp" onclick="addAB('觸身球',  'HBP','#3949AB')">🩹<br>觸身球</button>
+                <button class="result-btn rb-k"   onclick="addAB('三振',    'K',  '#D32F2F')">❌<br>三振</button>
+                <button class="result-btn rb-go"  onclick="addAB('滾地出局','GO', '#7B1FA2')">⬇️<br>滾地</button>
+                <button class="result-btn rb-fo"  onclick="addAB('飛球出局','FO', '#D84315')">☁️<br>飛球</button>
+                <button class="result-btn rb-e"   onclick="addAB('失誤上壘','E',  '#F9A825')">🔸<br>失誤</button>
+                <button class="result-btn rb-ot"  onclick="addAB('其他',    'OT', '#757575')">📝<br>其他</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 守備紀錄卡 -->
+    <div class="card">
+        <div class="card-title">🧤 守備紀錄</div>
+
+        <div class="section-label">守備位置</div>
+        <div class="position-grid" style="margin-bottom:14px;">
+            <button class="pos-btn" onclick="pickPos(this,'投手')">⚾ 投手</button>
+            <button class="pos-btn" onclick="pickPos(this,'捕手')">🧤 捕手</button>
+            <button class="pos-btn" onclick="pickPos(this,'一壘手')">1️⃣ 一壘手</button>
+            <button class="pos-btn" onclick="pickPos(this,'二壘手')">2️⃣ 二壘手</button>
+            <button class="pos-btn" onclick="pickPos(this,'三壘手')">3️⃣ 三壘手</button>
+            <button class="pos-btn" onclick="pickPos(this,'游擊手')">🔷 游擊手</button>
+            <button class="pos-btn" onclick="pickPos(this,'左外野')">⬅️ 左外野</button>
+            <button class="pos-btn" onclick="pickPos(this,'中外野')">⬆️ 中外野</button>
+            <button class="pos-btn" onclick="pickPos(this,'右外野')">➡️ 右外野</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-label">守備數據</div>
+
+        <div class="counter-group">
+            <div class="counter-wrap">
+                <div class="counter-lbl">接殺 PO</div>
+                <div class="counter">
+                    <button class="counter-btn" onclick="adj('putouts',-1)">−</button>
+                    <span class="counter-val" id="putouts">0</span>
+                    <button class="counter-btn" onclick="adj('putouts',1)">+</button>
+                </div>
+            </div>
+            <div class="counter-wrap">
+                <div class="counter-lbl">刺殺 A</div>
+                <div class="counter">
+                    <button class="counter-btn" onclick="adj('assists',-1)">−</button>
+                    <span class="counter-val" id="assists">0</span>
+                    <button class="counter-btn" onclick="adj('assists',1)">+</button>
+                </div>
+            </div>
+            <div class="counter-wrap">
+                <div class="counter-lbl">失誤 E</div>
+                <div class="counter">
+                    <button class="counter-btn" onclick="adj('errors',-1)">−</button>
+                    <span class="counter-val" id="errors">0</span>
+                    <button class="counter-btn" onclick="adj('errors',1)">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">特殊事件（可選）</label>
+            <textarea id="fieldNote" class="form-input" placeholder="例：精彩雙殺守備、漂亮接殺…"></textarea>
+        </div>
+    </div>
+
+    <!-- 比賽總結卡 -->
+    <div class="card">
+        <div class="card-title">⭐ 比賽總結</div>
+
+        <div class="section-label" style="text-align:center;">今日表現評分</div>
+        <div class="star-rating" id="starRating">
+            <span class="star" onclick="setStar(1)">⭐</span>
+            <span class="star" onclick="setStar(2)">⭐</span>
+            <span class="star" onclick="setStar(3)">⭐</span>
+            <span class="star" onclick="setStar(4)">⭐</span>
+            <span class="star" onclick="setStar(5)">⭐</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-group">
+            <label class="form-label">教練 / 家長備註</label>
+            <textarea id="gameNote" class="form-input" placeholder="今天揮棒節奏進步了！防守反應也越來越快…"></textarea>
+        </div>
+    </div>
+
+    <button class="btn btn-success" onclick="saveGame()" style="margin-bottom:30px;">
+        💾 儲存這場比賽
+    </button>
+
+</div><!-- end tab-record -->
+
+<!-- ===================== TAB：比賽列表 ===================== -->
+<div id="tab-list" class="content hidden">
+    <div id="gameDetail" class="hidden"></div>
+    <div id="gameList"></div>
+</div>
+
+<!-- ===================== TAB：整季統計 ===================== -->
+<div id="tab-stats" class="content hidden"></div>
+
+<!-- Toast 通知 -->
+<div class="toast" id="toast"></div>
+
+<!-- =====================================================================
+     JavaScript：全部邏輯
+===================================================================== -->
+<script>
+'use strict';
+
+/* ------------------------------------------------------------------
+   1. 資料層：LocalStorage 存取
+------------------------------------------------------------------ */
+
+/** 取得所有比賽陣列（從 LocalStorage） */
+function getGames() {
+    return JSON.parse(localStorage.getItem('bb_games') || '[]');
+}
+
+/** 寫入所有比賽陣列到 LocalStorage */
+function saveGames(list) {
+    localStorage.setItem('bb_games', JSON.stringify(list));
+}
+
+/* ------------------------------------------------------------------
+   2. 全域狀態
+------------------------------------------------------------------ */
+let atBats   = [];          // 本場打席記錄
+let fieldPos = '';          // 守備位置
+let starRating = 0;         // 評分
+let cnt = { putouts:0, assists:0, errors:0 }; // 守備計數器
+
+/* ------------------------------------------------------------------
+   3. 初始化
+------------------------------------------------------------------ */
+document.addEventListener('DOMContentLoaded', () => {
+    // 預設今天日期
+    document.getElementById('gameDate').value =
+        new Date().toISOString().split('T')[0];
+    renderABList();
+    refreshHeader();
+});
+
+/* ------------------------------------------------------------------
+   4. Tab 切換
+------------------------------------------------------------------ */
+function showTab(name) {
+    ['record','list','stats'].forEach((t, i) => {
+        const el = document.getElementById('tab-' + t);
+        const btn = document.querySelectorAll('.tab-btn')[i];
+        const active = (t === name);
+        el.classList.toggle('hidden', !active);
+        btn.classList.toggle('active', active);
+    });
+    if (name === 'list')  renderGameList();
+    if (name === 'stats') renderStats();
+}
+
+/* ------------------------------------------------------------------
+   5. 打席快選
+------------------------------------------------------------------ */
+
+/** 新增一個打席 */
+function addAB(name, code, color) {
+    atBats.push({ name, code, color });
+    renderABList();
+    refreshLive();
+    toast('✅ 已記錄：' + name);
+}
+
+/** 刪除指定打席 */
+function delAB(idx) {
+    atBats.splice(idx, 1);
+    renderABList();
+    refreshLive();
+}
+
+/** 渲染打席清單 */
+function renderABList() {
+    const el = document.getElementById('abList');
+    if (!atBats.length) {
+        el.innerHTML = '<div style="text-align:center;color:#CCC;font-size:14px;padding:6px 0;">尚未記錄任何打席</div>';
+        return;
+    }
+    el.innerHTML = atBats.map((ab, i) => `
+        <div class="ab-item">
+            <span class="ab-num">第 ${i+1} 打席</span>
+            <span class="ab-result-tag" style="background:${ab.color};">${ab.code}　${ab.name}</span>
+            <button class="ab-delete" onclick="delAB(${i})" title="刪除">✕</button>
+        </div>
+    `).join('');
+}
+
+/* ------------------------------------------------------------------
+   6. 打擊統計計算
+------------------------------------------------------------------ */
+
+/**
+ * 判斷是否計入「打數 AB」
+ * 保送(BB)、觸身球(HBP) 不計打數
+ */
+function isAB(code)  { return !['BB','HBP'].includes(code); }
+
+/**
+ * 判斷是否為「安打 H」
+ * 1B / 2B / 3B / HR 都算安打
+ */
+function isHit(code) { return ['1B','2B','3B','HR'].includes(code); }
+
+/** 根據打席陣列計算各項統計 */
+function calcBatting(abs) {
+    const AB = abs.filter(a => isAB(a.code)).length;
+    const H  = abs.filter(a => isHit(a.code)).length;
+    const rawAvg = AB > 0 ? H / AB : 0;
+    const AVG = rawAvg.toFixed(3).replace(/^0\./, '.');
+    return {
+        AB, H, AVG,
+        doubles: abs.filter(a => a.code === '2B').length,
+        triples: abs.filter(a => a.code === '3B').length,
+        hr:      abs.filter(a => a.code === 'HR').length,
+        bb:      abs.filter(a => a.code === 'BB').length,
+        hbp:     abs.filter(a => a.code === 'HBP').length,
+        k:       abs.filter(a => a.code === 'K').length,
+    };
+}
+
+/** 更新記錄頁面上的即時統計 */
+function refreshLive() {
+    const s = calcBatting(atBats);
+    document.getElementById('liveAB').textContent  = s.AB;
+    document.getElementById('liveH').textContent   = s.H;
+    document.getElementById('liveAVG').textContent = s.AVG;
+}
+
+/* ------------------------------------------------------------------
+   7. 守備位置選擇
+------------------------------------------------------------------ */
+function pickPos(btn, pos) {
+    document.querySelectorAll('.pos-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    fieldPos = pos;
+}
+
+/* ------------------------------------------------------------------
+   8. 計數器（接殺 / 刺殺 / 失誤）
+------------------------------------------------------------------ */
+function adj(key, delta) {
+    cnt[key] = Math.max(0, cnt[key] + delta);
+    document.getElementById(key).textContent = cnt[key];
+}
+
+/* ------------------------------------------------------------------
+   9. 星星評分
+------------------------------------------------------------------ */
+function setStar(n) {
+    starRating = n;
+    document.querySelectorAll('#starRating .star').forEach((s, i) => {
+        s.classList.toggle('active', i < n);
+    });
+}
+
+/* ------------------------------------------------------------------
+   10. 儲存比賽
+------------------------------------------------------------------ */
+function saveGame() {
+    const date     = document.getElementById('gameDate').value;
+    const opponent = document.getElementById('opponent').value.trim();
+
+    // 必填驗證
+    if (!date)     { toast('❗ 請填寫比賽日期'); return; }
+    if (!opponent) { toast('❗ 請填寫對手名稱'); return; }
+    if (!atBats.length && !confirm('尚未記錄任何打席，確定儲存？')) return;
+
+    const bat = calcBatting(atBats);
+
+    const game = {
+        id:       Date.now(),
+        date,
+        opponent,
+        gameName: document.getElementById('gameName').value.trim(),
+        atBats:   [...atBats],
+        batting:  bat,
+        fielding: {
+            position: fieldPos,
+            putouts:  cnt.putouts,
+            assists:  cnt.assists,
+            errors:   cnt.errors,
+            note:     document.getElementById('fieldNote').value.trim(),
+        },
+        rating:   starRating,
+        note:     document.getElementById('gameNote').value.trim(),
+        createdAt: new Date().toISOString(),
+    };
+
+    const games = getGames();
+    games.unshift(game);   // 最新排最前
+    saveGames(games);
+
+    toast('🎉 比賽紀錄儲存成功！');
+    resetForm();
+    refreshHeader();
+}
+
+/* ------------------------------------------------------------------
+   11. 重置表單
+------------------------------------------------------------------ */
+function resetForm() {
+    atBats = [];
+    fieldPos = '';
+    starRating = 0;
+    cnt = { putouts:0, assists:0, errors:0 };
+
+    document.getElementById('gameDate').value =
+        new Date().toISOString().split('T')[0];
+    ['opponent','gameName','fieldNote','gameNote'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    ['putouts','assists','errors'].forEach(id => {
+        document.getElementById(id).textContent = '0';
+    });
+    document.querySelectorAll('.pos-btn').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('#starRating .star').forEach(s => s.classList.remove('active'));
+
+    renderABList();
+    refreshLive();
+}
+
+/* ------------------------------------------------------------------
+   12. 比賽列表渲染
+------------------------------------------------------------------ */
+function renderGameList() {
+    const games   = getGames();
+    const listEl  = document.getElementById('gameList');
+    const detailEl= document.getElementById('gameDetail');
+
+    detailEl.classList.add('hidden');
+    listEl.classList.remove('hidden');
+
+    if (!games.length) {
+        listEl.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">⚾</div>
+                <div class="empty-text">還沒有任何比賽紀錄<br>去記錄第一場吧！</div>
+            </div>`;
+        return;
+    }
+
+    listEl.innerHTML = games.map(g => {
+        const b     = g.batting  || {};
+        const stars = g.rating   > 0 ? '⭐'.repeat(g.rating) : '';
+        const pos   = g.fielding && g.fielding.position ? g.fielding.position : '';
+        return `
+        <div class="game-item" onclick="showDetail('${g.id}')">
+            <div class="game-date">📅 ${fmtDate(g.date)}${g.gameName ? '　' + g.gameName : ''}</div>
+            <div class="game-opponent">⚔️ VS ${escHtml(g.opponent)}</div>
+            <div class="game-chips">
+                <span class="chip chip-blue">AVG ${b.AVG || '.000'}</span>
+                <span class="chip chip-green">${b.H || 0} 支安打</span>
+                ${pos  ? `<span class="chip chip-orange">${pos}</span>` : ''}
+                ${stars? `<span class="chip chip-star">${stars}</span>` : ''}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+/* ------------------------------------------------------------------
+   13. 比賽詳情頁
+------------------------------------------------------------------ */
+function showDetail(id) {
+    const game = getGames().find(g => String(g.id) === String(id));
+    if (!game) return;
+
+    document.getElementById('gameList').classList.add('hidden');
+    const el = document.getElementById('gameDetail');
+    el.classList.remove('hidden');
+
+    const b  = game.batting  || {};
+    const f  = game.fielding || {};
+    const stars = game.rating > 0
+        ? '⭐'.repeat(game.rating)
+        : '<span style="color:#CCC">未評分</span>';
+
+    // 打席明細 HTML
+    const abHTML = game.atBats && game.atBats.length
+        ? game.atBats.map((a, i) => `
+            <div class="ab-item">
+                <span class="ab-num">第 ${i+1} 打席</span>
+                <span class="ab-result-tag" style="background:${a.color};">${a.code}　${a.name}</span>
+            </div>`).join('')
+        : '<div style="color:#CCC;font-size:14px;text-align:center;">無打席紀錄</div>';
+
+    // 打擊細項標籤
+    const extraChips = [
+        b.doubles && `<span class="chip chip-blue">二安 ${b.doubles}</span>`,
+        b.triples && `<span class="chip" style="background:#EDE7F6;color:#4527A0;">三安 ${b.triples}</span>`,
+        b.hr      && `<span class="chip chip-orange">全壘打 ${b.hr}</span>`,
+        b.bb      && `<span class="chip" style="background:#E0F7FA;color:#006064;">保送 ${b.bb}</span>`,
+        b.k       && `<span class="chip" style="background:#FFEBEE;color:#B71C1C;">三振 ${b.k}</span>`,
+    ].filter(Boolean).join('');
+
+    el.innerHTML = `
+        <!-- 返回 + 標題 -->
+        <div class="detail-header">
+            <button class="back-btn" onclick="renderGameList()">←</button>
+            <div style="flex:1;">
+                <div style="font-size:18px;font-weight:900;">VS ${escHtml(game.opponent)}</div>
+                <div style="font-size:12px;color:#999;">${fmtDate(game.date)}${game.gameName ? '　' + game.gameName : ''}</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="deleteGame('${game.id}')">🗑️ 刪除</button>
+        </div>
+
+        <!-- 打擊成績 -->
+        <div class="card">
+            <div class="card-title">🏏 打擊成績</div>
+            <div class="stats-bar" style="margin-bottom:12px;">
+                <div class="stat-item">
+                    <span class="stat-value">${b.AB  || 0}</span>
+                    <div class="stat-label">打數 AB</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">${b.H   || 0}</span>
+                    <div class="stat-label">安打 H</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">${b.AVG || '.000'}</span>
+                    <div class="stat-label">打擊率</div>
+                </div>
+            </div>
+            ${extraChips ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">${extraChips}</div>` : ''}
+            <div class="section-label">打席明細</div>
+            <div class="ab-list">${abHTML}</div>
+        </div>
+
+        <!-- 守備成績 -->
+        <div class="card">
+            <div class="card-title">🧤 守備成績</div>
+            ${f.position ? `<div style="font-size:16px;font-weight:800;margin-bottom:10px;">📍 ${f.position}</div>` : ''}
+            <div style="display:flex;gap:24px;margin-bottom:12px;">
+                <div style="text-align:center;">
+                    <div style="font-size:28px;font-weight:900;color:#0288D1;">${f.putouts||0}</div>
+                    <div style="font-size:12px;color:#999;">接殺 PO</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:28px;font-weight:900;color:#0288D1;">${f.assists||0}</div>
+                    <div style="font-size:12px;color:#999;">刺殺 A</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:28px;font-weight:900;color:#E53935;">${f.errors||0}</div>
+                    <div style="font-size:12px;color:#999;">失誤 E</div>
+                </div>
+            </div>
+            ${f.note ? `<div style="background:#F5F5F5;border-radius:10px;padding:10px;font-size:14px;color:#555;">${escHtml(f.note)}</div>` : ''}
+        </div>
+
+        <!-- 評分與備註 -->
+        <div class="card">
+            <div class="card-title">⭐ 比賽評分</div>
+            <div style="font-size:28px;margin-bottom:10px;">${stars}</div>
+            ${game.note
+                ? `<div style="background:#F5F5F5;border-radius:10px;padding:12px;font-size:14px;color:#555;line-height:1.6;">${escHtml(game.note)}</div>`
+                : '<div style="color:#CCC;font-size:14px;">無備註</div>'}
+        </div>
+    `;
+}
+
+/** 刪除比賽 */
+function deleteGame(id) {
+    if (!confirm('確定刪除這場比賽紀錄嗎？此動作無法復原。')) return;
+    saveGames(getGames().filter(g => String(g.id) !== String(id)));
+    toast('已刪除比賽紀錄');
+    renderGameList();
+    refreshHeader();
+}
+
+/* ------------------------------------------------------------------
+   14. 整季統計渲染
+------------------------------------------------------------------ */
+function renderStats() {
+    const games = getGames();
+    const el    = document.getElementById('tab-stats');
+
+    if (!games.length) {
+        el.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">📊</div>
+                <div class="empty-text">還沒有比賽紀錄<br>去記錄第一場吧！</div>
+            </div>`;
+        return;
+    }
+
+    // 累積統計
+    let tAB=0, tH=0, t2B=0, t3B=0, tHR=0, tBB=0, tK=0, tPO=0, tA=0, tE=0;
+
+    games.forEach(g => {
+        const b = g.batting  || {};
+        const f = g.fielding || {};
+        tAB += b.AB      || 0;
+        tH  += b.H       || 0;
+        t2B += b.doubles || 0;
+        t3B += b.triples || 0;
+        tHR += b.hr      || 0;
+        tBB += b.bb      || 0;
+        tK  += b.k       || 0;
+        tPO += f.putouts || 0;
+        tA  += f.assists || 0;
+        tE  += f.errors  || 0;
+    });
+
+    const tAVG = tAB > 0
+        ? (tH / tAB).toFixed(3).replace(/^0\./, '.')
+        : '.000';
+
+    // 最近 5 場趨勢
+    const recent  = games.slice(0, 5).reverse();
+    const maxAvg  = Math.max(...recent.map(g =>
+        g.batting && g.batting.AB > 0 ? g.batting.H / g.batting.AB : 0), 0.001);
+
+    const trendHTML = recent.length >= 2
+        ? `<div class="card">
+            <div class="card-title">📈 近 ${recent.length} 場打擊率趨勢</div>
+            <div class="trend-bar-wrap">
+                ${recent.map(g => {
+                    const avg = g.batting && g.batting.AB > 0
+                        ? g.batting.H / g.batting.AB : 0;
+                    const pct = Math.round((avg / maxAvg) * 100);
+                    return `
+                    <div class="trend-col">
+                        <div class="trend-avg">${g.batting ? g.batting.AVG : '.000'}</div>
+                        <div class="trend-bar" style="height:${pct}%"></div>
+                        <div class="trend-opp">${g.opponent.slice(0,3)}</div>
+                    </div>`;
+                }).join('')}
+            </div>
+          </div>`
+        : '';
+
+    el.innerHTML = `
+        <!-- 整季打擊率大卡 -->
+        <div class="overall-card">
+            <div style="font-size:14px;opacity:0.8;">⚾ 整季累計打擊率</div>
+            <div class="overall-avg">${tAVG}</div>
+            <div class="overall-sub">${tH} 安打 ÷ ${tAB} 打數</div>
+            <div class="overall-grid">
+                <div class="overall-box">
+                    <div class="overall-val">${games.length}</div>
+                    <div class="overall-lbl">出賽場數</div>
+                </div>
+                <div class="overall-box">
+                    <div class="overall-val">${tH}</div>
+                    <div class="overall-lbl">總安打</div>
+                </div>
+                <div class="overall-box">
+                    <div class="overall-val">${tHR}</div>
+                    <div class="overall-lbl">全壘打</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 打擊細項 -->
+        <div class="card">
+            <div class="card-title">🏏 打擊詳細統計</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center;">
+                ${statBox(tAB,  '打數 AB',    '#0288D1')}
+                ${statBox(t2B,  '二壘安打',   '#1E88E5')}
+                ${statBox(t3B,  '三壘安打',   '#7B1FA2')}
+                ${statBox(tHR,  '全壘打 HR',  '#EF6C00')}
+                ${statBox(tBB,  '保送 BB',    '#00838F')}
+                ${statBox(tK,   '三振 K',     '#D32F2F')}
+            </div>
+        </div>
+
+        <!-- 趨勢圖 -->
+        ${trendHTML}
+
+        <!-- 守備統計 -->
+        <div class="card">
+            <div class="card-title">🧤 守備統計</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center;">
+                ${statBox(tPO, '總接殺 PO', '#0288D1')}
+                ${statBox(tA,  '總刺殺 A',  '#0288D1')}
+                ${statBox(tE,  '總失誤 E',  '#D32F2F')}
+            </div>
+        </div>
+
+        <!-- 最近比賽速覽 -->
+        <div class="card">
+            <div class="card-title">📋 最近比賽速覽</div>
+            ${games.slice(0, 5).map(g => `
+                <div style="display:flex;justify-content:space-between;align-items:center;
+                            padding:11px 0;border-bottom:1px solid #F5F5F5;"
+                     onclick="showTab('list');setTimeout(()=>showDetail('${g.id}'),100)"
+                     style="cursor:pointer;">
+                    <div>
+                        <div style="font-size:14px;font-weight:800;">VS ${escHtml(g.opponent)}</div>
+                        <div style="font-size:12px;color:#AAA;">${fmtDate(g.date)}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:20px;font-weight:900;color:#0288D1;">
+                            ${g.batting ? g.batting.AVG : '.000'}
+                        </div>
+                        <div style="font-size:12px;color:#AAA;">
+                            ${g.batting ? g.batting.H : 0}H / ${g.batting ? g.batting.AB : 0}AB
+                        </div>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+
+        <!-- 未來擴充建議 -->
+        <div class="expand-tip">
+            <div class="expand-tip-title">💡 未來可擴充功能建議</div>
+            <div class="expand-tip-body">
+                • 多位球員管理（隊伍 / 家庭版）<br>
+                • 投手成績記錄（局數 / 三振 / 自責分）<br>
+                • 資料匯出為 CSV 或 PDF<br>
+                • 比賽相片附加功能<br>
+                • 雲端同步與跨裝置備份<br>
+                • 球隊整體統計報表
+            </div>
+        </div>
+    `;
+}
+
+/* ------------------------------------------------------------------
+   15. Header 統計更新
+------------------------------------------------------------------ */
+function refreshHeader() {
+    const games = getGames();
+    const el    = document.getElementById('headerStats');
+    if (!games.length) { el.textContent = '尚無紀錄'; return; }
+
+    let tAB = 0, tH = 0;
+    games.forEach(g => {
+        tAB += (g.batting && g.batting.AB) || 0;
+        tH  += (g.batting && g.batting.H)  || 0;
+    });
+    const avg = tAB > 0
+        ? (tH / tAB).toFixed(3).replace(/^0\./, '.')
+        : '.000';
+    el.innerHTML = `整季 ${avg}　${games.length} 場 ・ ${tH} 安打`;
+}
+
+/* ------------------------------------------------------------------
+   16. 工具函式
+------------------------------------------------------------------ */
+
+/** 格式化日期字串 YYYY-MM-DD → 中文 */
+function fmtDate(s) {
+    if (!s) return '';
+    const [y, m, d] = s.split('-');
+    return `${y}年${m}月${d}日`;
+}
+
+/** 簡易 HTML 跳脫（避免 XSS） */
+function escHtml(s) {
+    return String(s)
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;');
+}
+
+/** 產生統計格子 HTML */
+function statBox(val, label, color) {
+    return `<div>
+        <div style="font-size:24px;font-weight:900;color:${color};">${val}</div>
+        <div style="font-size:12px;color:#AAA;margin-top:2px;">${label}</div>
+    </div>`;
+}
+
+/** Toast 通知 */
+let _toastTimer;
+function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ------------------------------------------------------------------
+   初始渲染
+------------------------------------------------------------------ */
+renderABList();
+refreshHeader();
+</script>
+</body>
+</html>
